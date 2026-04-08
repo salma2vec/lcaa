@@ -11,6 +11,8 @@ This directory holds manuscript source and bibliography for the accompanying pap
 ## Notes
 
 - The repository includes paper scaffolding, not a claim that the manuscript is final.
-- Public framing should describe this work as behavioral compliance tooling for LCAAs and
-  acknowledge prior general contract and satellite verification work.
+- Current framing should describe the project as a constrained-autonomy workbench with dual
+  tracks for science targeting and proximity operations.
+- The manuscript should acknowledge adjacent contract, runtime-assurance, and satellite
+  verification work rather than treating the space as empty.
 - Build outputs such as generated PDFs are ignored in git.

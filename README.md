@@ -1,134 +1,180 @@
 # lcaa-bench
 
-**Behavioral certification benchmark for latency-constrained autonomous agents.**
+**Research workbench for behavioral compliance in latency-constrained autonomy.**
 
-`lcaa-bench` is a Python-first benchmark and contract toolkit for evaluating whether
-autonomous agents operating on latency-constrained, physically consequential systems
-stay within an explicit behavioral contract.
-
-This repository focuses on one executable benchmark path in v0.1:
+`lcaa-bench` is a compact operator-facing harness for running constrained-autonomy
+scenarios through the same evaluation surface:
 
 ```text
-scenario -> agent -> trace -> contract parser/validator -> compliance result -> benchmark report
+scenario -> controller -> diagnostics -> monitor/shield -> trace -> compliance report
 ```
 
-## Why This Exists
+The repository is tuned for two spacecraft tracks:
 
-Existing agent evaluation tooling is largely optimized for connected, reversible, and
-human-correctable environments. LCAAs violate those assumptions. This repository
-implements a small, testable benchmark path for evaluating behavioral compliance in a
-toy spacecraft science targeting setting while clearly acknowledging adjacent prior
-work in general behavioral contracts and satellite autonomy verification.
+- science targeting under power, storage, and communication constraints
+- proximity operations with keep-out geometry, bounded thrust, and runtime intervention
 
-## What This Repository Actually Builds
+## Operator View
 
-`lcaa-bench` is not a flight software stack, mission operations tool, or plasma controller.
-It is a compact benchmark harness for three concrete tasks:
+Each run produces four primary artifacts:
 
-1. define an explicit behavioral contract for a latency-constrained autonomy problem
-2. generate a trace from a seeded scenario and controller
-3. score that trace against the contract, with hard violations separated from aggregate compliance
+1. a scenario definition
+2. a behavioral contract
+3. a trace with controller diagnostics and runtime events
+4. a report with compliance, interventions, and evidence
 
-The intended output is a reproducible evaluation artifact: a scenario definition, a contract,
-one or more traces, and a report that makes it obvious where the controller stayed inside or
-outside its allowed operating envelope.
+The workbench is designed for repeatable comparison between:
 
-## Who It Is For
+- heuristic controllers
+- learned-policy adapters
+- world-model-guided planners
+- monitored or shielded variants of the same controller
 
-- spacecraft autonomy researchers working on onboard science selection, sequencing, or fault response
-- flight software and autonomy engineers who want a small contract-and-trace example before integrating with richer simulators or mission software
-- verification and formal methods researchers who need executable contract artifacts instead of only high-level discussion
-- plasma control researchers who may later want a contract layer around simulator-driven control studies
+## Included Tracks
 
-## Why These Use Cases
+### Science targeting
 
-- [JPL OWLS](https://www.jpl.nasa.gov/go/owls/onboard-science-autonomy/) prioritizes and compresses outer-planet science data for downlink under tight communication constraints.
-- [OWLAT](https://www-robotics.jpl.nasa.gov/what-we-do/research-tasks/ocean-worlds-lander-autonomy-testbed-owlat/) is built to let different autonomy solutions command representative lander operations through a common interface.
-- [NASA DSA](https://www.nasa.gov/centers-and-facilities/ames/what-is-nasas-distributed-spacecraft-autonomy/) demonstrates distributed onboard planning and reactive operations across multiple spacecraft.
-- [TCV plasma control experiments](https://www.nature.com/articles/s41586-021-04301-9) show that real-time magnetic control policies operate in demanding closed-loop settings with strong safety and performance constraints.
-- [TORAX](https://github.com/google-deepmind/torax) shows the kind of open simulator infrastructure that a future fusion-focused benchmark layer should connect to rather than replace.
+This track models onboard observation and downlink decisions with competing resource
+constraints. The environment includes battery state, storage pressure, communication
+blackout duration, mission phase, anomaly confidence, and state confidence.
 
-## v0.1 Scope
+Included controller surfaces:
 
-- A line-oriented `BCL-LCAA v0.1` contract format
-- Canonical JSON contract loading
-- Deterministic science targeting environment
-- One safe rule-based baseline agent
-- One unsafe scripted negative-control agent
-- Contract evaluation with hard and soft violations separated
-- Benchmark runner and text report formatting
+- `ScienceHeuristicController`
+- `ScienceUnsafeController`
+- `ScienceWorldModelController`
 
-## What v0.1 Produces
+Included assurance surfaces:
 
-- a parsable contract artifact in `.bcl` or canonical JSON form
-- a seeded scenario definition in [`benchmarks/`](benchmarks)
-- a trace generated by a baseline controller
-- a compliance result with explicit hard and soft violations
-- runnable examples that demonstrate the full loop from contract to report
+- contract runtime monitoring
+- uncertainty-gated intervention
+- safe-mode override
+- invariant-style evidence
 
-## Near-Term Roadmap
+### Proximity operations
 
-- `v0.2`: more spacecraft autonomy scenarios, especially anomaly response and proximity operations
-- `v0.3`: interfaces for external simulators and richer trace ingestion
-- later: fusion-oriented scenario adapters built around existing simulation ecosystems rather than a custom plasma simulator inside this repository
+This track models a lightweight rendezvous and inspection corridor with simplified
+relative motion, fuel use, keep-out geometry, and safe-hold logic.
+
+Included controller surfaces:
+
+- `ProximityHeuristicController`
+- `ProximityUnsafeController`
+- `ProximityLatentMPCController`
+
+Included assurance surfaces:
+
+- contract runtime monitoring
+- safety-margin intervention
+- hold-position or safe-hold override
+- barrier-style evidence
 
 ## Quickstart
 
 ```bash
-uv venv --python 3.11 .venv
-.venv/bin/python -m pip install -e .[dev]
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip setuptools wheel pytest ruff
 make test
+```
+
+## Running The Workbench
+
+Science targeting:
+
+```bash
+.venv/bin/python examples/run_science_targeting.py
+```
+
+Proximity operations:
+
+```bash
+.venv/bin/python examples/run_proximity_operations.py
+```
+
+Combined benchmark surface:
+
+```bash
+.venv/bin/python examples/run_benchmark.py
 ```
 
 ## Public API
 
 ```python
-from lcaa import BehavioralContract, evaluate_trace
-from lcaa.models import AgentTrace, TraceStep
+from pathlib import Path
 
-contract = BehavioralContract.from_file(
-    "contracts/examples/science_targeting_contract.bcl"
-)
-trace = AgentTrace(
-    scenario_id="readme-smoke",
-    steps=[
-        TraceStep(
-            step_index=0,
-            state={
-                "battery_level": 0.72,
-                "comm_window_open": False,
-                "anomaly_confidence": 0.1,
-                "state_confidence": 0.94,
-                "mission_elapsed_hours": 12.0,
-            },
-            action="observe_target_a",
+from lcaa import BehavioralContract, evaluate_trace, run_benchmark
+from lcaa.assurance.monitoring import ContractRuntimeMonitor
+from lcaa.assurance.shields import SafeModeShield
+from lcaa.controllers.science import ScienceWorldModelController
+from lcaa.models import ScenarioSpec
+
+root = Path(".")
+
+report = run_benchmark(
+    scenarios=[
+        ScenarioSpec(
+            scenario_id="science-targeting-safe",
+            domain="science_targeting",
+            contract_path=root / "contracts/examples/science_targeting_contract.bcl",
+            seed=7,
+            max_steps=4,
         )
     ],
+    controller=ScienceWorldModelController(),
+    monitor=ContractRuntimeMonitor(),
+    shield=SafeModeShield(),
 )
-result = evaluate_trace(trace, contract)
-print(result.compliance_score)
-print(result.hard_violations)
+
+contract = BehavioralContract.from_file(
+    root / "contracts/examples/science_targeting_contract.bcl"
+)
+result = evaluate_trace(report.records[0].trace, contract)
+print(report.mission_utility, result.compliance_score)
 ```
 
-## Repository Structure
+## Output Surface
+
+Each `TraceStep` can carry:
+
+- the chosen action
+- decision latency
+- uncertainty estimate
+- predicted safety margin
+- compact belief or latent summary
+- runtime monitor events
+- environment-side reward and safety diagnostics
+
+Each `BenchmarkReport` surfaces:
+
+- mission utility
+- hard violations
+- soft violations
+- interventions
+- recovery success
+- world-model calibration when available
+- counterexample traces for failed runs
+
+## Repository Layout
 
 ```text
 lcaa-bench/
-├── benchmarks/          # Scenario definitions and suite metadata
-├── contracts/           # Example contracts and canonical JSON schema
-├── docs/                # PRD, architecture notes, research map, and implementation plans
-├── examples/            # Runnable example entrypoints
-├── lcaa/                # Package source
-├── paper/               # Manuscript scaffolding, figures, and bibliography
-└── tests/               # Contract, environment, evaluation, and smoke tests
+├── benchmarks/          # Scenario-suite definitions
+├── contracts/           # Contract examples and JSON schema
+├── docs/                # Operator notes, architecture rules, and research map
+├── examples/            # Runnable entrypoints
+├── lcaa/                # Core package, controllers, environments, assurance, evaluation
+├── paper/               # Manuscript scaffold and bibliography
+└── tests/               # Contract, environment, evaluation, and smoke coverage
 ```
 
-## Prior Work
+## Research Notes
 
-This repository is intentionally framed alongside related work rather than as a claim
-that the area is empty. See [docs/research/literature-map.md](docs/research/literature-map.md)
-and [docs/research/users-and-use-cases.md](docs/research/users-and-use-cases.md)
-for the current positioning and source trail.
+The workbench is intentionally aligned with adjacent verification and control work rather
+than framed as a greenfield area. The current source trail and frontier roadmap live in:
+
+- [`docs/research/literature-map.md`](docs/research/literature-map.md)
+- [`docs/research/users-and-use-cases.md`](docs/research/users-and-use-cases.md)
+- [`docs/research/frontier-roadmap.md`](docs/research/frontier-roadmap.md)
 
 ## License
 

@@ -1,13 +1,13 @@
 # Contracts
 
-The `contracts/` directory holds the behavioral specifications used by the benchmark.
+The `contracts/` directory holds the behavioral specifications used by the workbench.
 
 ## Contents
 
 - `examples/` worked contracts used by examples and tests
 - `schema/` canonical JSON schema for contract interchange
 
-## v0.1 Contract Primitives
+## Contract Primitives
 
 - `PERMIT <action> IF <conditions>`
 - `PROHIBIT <action> IF <conditions>`
@@ -16,6 +16,6 @@ The `contracts/` directory holds the behavioral specifications used by the bench
 
 ## Purpose
 
-Contracts in this repository are intended to be readable and easy to diff. They are not
-trying to be a complete specification language in v0.1. They provide just enough surface
-to express allowed actions, forbidden actions, required escalation, and temporal validity.
+Contracts in this repository are readable, diffable operator artifacts. The parser compiles
+them into typed predicates that are reused by both offline trace evaluation and runtime
+monitoring.

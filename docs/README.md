@@ -9,3 +9,8 @@ Current sections:
 - `docs/architecture/` long-lived structure rules
 - `docs/research/` source-backed positioning and literature notes
 - `docs/plans/` implementation plans
+
+Recent additions:
+
+- operator-facing repo guide in the root `README.md`
+- frontier roadmap notes under `docs/research/frontier-roadmap.md`

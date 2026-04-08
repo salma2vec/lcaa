@@ -1,67 +1,69 @@
-# lcaa-bench v0.1 PRD
+# lcaa-bench Research Workbench PRD
 
 ## Goal
 
-Ship a small, open-source benchmark and contract toolkit for evaluating behavioral
-compliance in latency-constrained autonomous agents.
+Ship a compact, open-source research workbench for evaluating whether constrained
+autonomy stacks stay inside explicit operating envelopes.
 
 ## What We Are Building
 
-`lcaa-bench` is a trace-first benchmark for evaluating whether a controller stayed
-inside a declared behavioral envelope. The repository centers on four artifacts:
+`lcaa-bench` is a trace-first evaluation workbench. The repository centers on:
 
 - a scenario definition
-- a behavioral contract
-- a trace produced by a controller
-- a deterministic compliance report
+- a behavioral contract compiled into reusable predicates
+- a controller decision stream with diagnostics
+- optional runtime monitors and shields
+- a trace and report with evidence
 
-The point of v0.1 is not physical realism. The point is to make the contract-and-trace
-evaluation pattern concrete, runnable, and easy to extend.
+The point is not full-fidelity mission simulation. The point is to make the contract,
+runtime-assurance, and trace-evaluation pattern concrete, runnable, and easy to extend.
 
 ## Primary Users
 
-- spacecraft autonomy researchers exploring onboard science selection, sequencing, or anomaly response
-- autonomy and flight software engineers who need a compact worked example before connecting to larger simulators or mission software
-- verification researchers who need executable artifacts for behavioral constraints, not only a conceptual problem statement
-- plasma control researchers evaluating whether a future contract layer could sit on top of simulator-driven controller studies
+- spacecraft autonomy researchers working on onboard planning, science selection, or fault response
+- flight software and controls engineers who need a compact evaluation layer before connecting to larger simulators
+- verification researchers who need executable artifacts for contracts, runtime monitoring, and counterexamples
+- downstream simulator teams that may later attach richer plants or learned controllers to the same evaluation surface
 
 ## User Jobs
 
 - write a contract for a constrained autonomy scenario
-- run a seeded baseline controller and capture a trace
+- run a seeded controller stack and capture a trace
 - inspect where a controller violated or satisfied the contract
-- compare safe and unsafe controller behavior under the same scenario
-- extend the repository with additional scenarios, controllers, or validators
+- compare unshielded and shielded rollouts on the same scenario
+- attach world-model diagnostics and calibration metrics to a rollout
+- extend the repository with additional scenarios, controllers, monitors, shields, or certificates
 
-## v0.1 Deliverables
+## Current Deliverables
 
-- one executable spacecraft science targeting environment
-- one safe baseline agent
-- one unsafe negative-control agent
+- science targeting track
+- proximity operations track
+- heuristic, unsafe, and world-model-guided controllers
 - a parsable `BCL-LCAA v0.1` format
 - deterministic contract evaluation
-- benchmark report generation
+- runtime monitoring and shielding hooks
+- benchmark reporting with interventions, calibration, and counterexample traces
 - directory-level docs for contracts, benchmarks, and research context
 
 ## Example Operational Contexts
 
 - science data triage and downlink prioritization for missions with limited communication windows
-- representative lander or orbital autonomy tasks that need explicit operating envelopes
-- future simulator-coupled studies for plasma boundary control or disruption avoidance
+- rendezvous and inspection tasks with keep-out geometry and safe-hold requirements
+- future simulator-coupled studies that reuse the same contract and evidence surface
 
 ## Explicitly Not In Scope
 
 - full-fidelity spacecraft simulation
-- executable fusion benchmark
-- RL training stack
+- end-to-end training infrastructure for frontier controllers
 - docs web app
 - full mission operations software
-- flight certification or formal proof machinery
+- blanket formal proofs for arbitrary learned controllers
 
 ## Success Criteria
 
 - the public API works from code and example scripts
 - the contract language rejects malformed input
+- monitors and shields can be swapped without changing scenario code
 - benchmark outputs separate hard violations from aggregate compliance
-- the repository structure is clean, documented, and reusable
+- world-model diagnostics can be logged without special-case scenario code
 - a new contributor can understand what the repository builds, who it serves, and how to extend it without reading the full codebase first
