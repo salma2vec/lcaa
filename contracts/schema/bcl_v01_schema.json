@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BCL-LCAA v0.1 Contract",
+  "type": "object",
+  "required": ["name", "rules"],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "validity": {
+      "type": "object",
+      "required": ["field", "start", "end"],
+      "properties": {
+        "field": { "type": "string" },
+        "start": { "type": "number" },
+        "end": { "type": "number" }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["PERMIT", "PROHIBIT", "ESCALATE_TO_SAFE_MODE"]
+          },
+          "action": {
+            "type": ["string", "null"]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "operator", "value"],
+              "properties": {
+                "field": { "type": "string" },
+                "operator": {
+                  "type": "string",
+                  "enum": [">", ">=", "<", "<=", "==", "!="]
+                },
+                "value": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

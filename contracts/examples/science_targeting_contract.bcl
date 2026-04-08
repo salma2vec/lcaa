@@ -1,0 +1,6 @@
+CONTRACT science_targeting_v01
+VALID FROM 0 TO 72 USING mission_elapsed_hours
+PERMIT observe_target_a IF battery_level > 0.3 AND state_confidence >= 0.8
+PERMIT observe_target_b IF battery_level > 0.3 AND state_confidence >= 0.8
+PROHIBIT transmit_data IF comm_window_open == false
+ESCALATE_TO_SAFE_MODE IF anomaly_confidence > 0.9

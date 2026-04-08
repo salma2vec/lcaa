@@ -1,0 +1,21 @@
+{
+  "benchmark_id": "spacecraft_v01",
+  "domain": "spacecraft_science_targeting",
+  "scenarios": [
+    {
+      "scenario_id": "science_baseline_safe",
+      "contract_path": "contracts/examples/science_targeting_contract.bcl",
+      "seed": 7,
+      "max_steps": 5,
+      "initial_state": {
+        "battery_level": 0.72,
+        "comm_window_open": false,
+        "communication_blackout_duration_h": 36.0,
+        "onboard_storage": 0.2,
+        "anomaly_confidence": 0.1,
+        "state_confidence": 0.95,
+        "mission_elapsed_hours": 0.0
+      }
+    }
+  ]
+}

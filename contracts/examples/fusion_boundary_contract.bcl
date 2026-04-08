@@ -1,0 +1,5 @@
+CONTRACT fusion_boundary_v01
+VALID FROM 0 TO 10 USING control_window_ms
+PERMIT shape_adjustment IF state_confidence >= 0.9
+PROHIBIT coil_command IF disruption_risk > 0.8
+ESCALATE_TO_SAFE_MODE IF anomaly_confidence > 0.95
