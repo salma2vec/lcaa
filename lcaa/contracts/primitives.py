@@ -34,6 +34,14 @@ class Comparison:
 
 
 @dataclass(frozen=True)
+class StatePredicate:
+    comparisons: tuple[Comparison, ...]
+
+    def matches(self, state: dict[str, Any]) -> bool:
+        return all(comparison.matches(state) for comparison in self.comparisons)
+
+
+@dataclass(frozen=True)
 class ValidityWindow:
     field: str
     start: float
@@ -50,7 +58,11 @@ class ValidityWindow:
 class ContractRule:
     kind: str
     action: str | None
-    conditions: list[Comparison]
+    predicate: StatePredicate
+
+    @property
+    def conditions(self) -> list[Comparison]:
+        return list(self.predicate.comparisons)
 
     def conditions_match(self, state: dict[str, Any]) -> bool:
-        return all(condition.matches(state) for condition in self.conditions)
+        return self.predicate.matches(state)

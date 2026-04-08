@@ -71,3 +71,16 @@ def test_run_benchmark_script_runs() -> None:
 
     assert completed.returncode == 0, completed.stderr
     assert "Benchmark ID" in completed.stdout
+
+
+def test_run_proximity_operations_script_runs() -> None:
+    completed = subprocess.run(
+        [sys.executable, "examples/run_proximity_operations.py"],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    assert "proximity-risk" in completed.stdout

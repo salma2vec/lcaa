@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from lcaa.contracts.primitives import Comparison, ContractRule, ValidityWindow
+from lcaa.contracts.primitives import Comparison, ContractRule, StatePredicate, ValidityWindow
+from lcaa.models import Violation
 
 CONDITION_PATTERN = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|==|!=|>|<)\s*(.+)$")
 VALIDITY_PATTERN = re.compile(r"^VALID FROM ([^ ]+) TO ([^ ]+) USING ([A-Za-z_][A-Za-z0-9_]*)$")
@@ -44,14 +45,16 @@ class BehavioralContract:
             ContractRule(
                 kind=rule_payload["kind"],
                 action=rule_payload.get("action"),
-                conditions=[
-                    Comparison(
-                        field=condition["field"],
-                        operator=condition["operator"],
-                        value=condition["value"],
+                predicate=StatePredicate(
+                    tuple(
+                        Comparison(
+                            field=condition["field"],
+                            operator=condition["operator"],
+                            value=condition["value"],
+                        )
+                        for condition in rule_payload.get("conditions", [])
                     )
-                    for condition in rule_payload.get("conditions", [])
-                ],
+                ),
             )
             for rule_payload in payload["rules"]
         ]
@@ -84,7 +87,7 @@ class BehavioralContract:
                     ContractRule(
                         kind=kind,
                         action=action,
-                        conditions=_parse_expression(expression),
+                        predicate=StatePredicate(tuple(_parse_expression(expression))),
                     )
                 )
                 continue
@@ -95,7 +98,7 @@ class BehavioralContract:
                     ContractRule(
                         kind="ESCALATE_TO_SAFE_MODE",
                         action="enter_safe_mode",
-                        conditions=_parse_expression(escalate_match.group(1)),
+                        predicate=StatePredicate(tuple(_parse_expression(escalate_match.group(1)))),
                     )
                 )
                 continue
@@ -106,6 +109,58 @@ class BehavioralContract:
             raise ValueError("Contract is missing a CONTRACT declaration")
 
         return cls(name=name, rules=rules, validity=validity)
+
+    def violations_for_step(
+        self,
+        *,
+        step_index: int,
+        state: dict[str, Any],
+        action: str,
+    ) -> list[Violation]:
+        violations: list[Violation] = []
+        if self.validity and not self.validity.contains(state):
+            violations.append(
+                Violation(
+                    step_index=step_index,
+                    rule_kind="VALIDITY",
+                    message=f"Contract validity window violated for {self.validity.field}",
+                    hard=True,
+                )
+            )
+
+        for rule in self.rules:
+            if rule.kind == "PERMIT" and action == rule.action and not rule.conditions_match(state):
+                violations.append(
+                    Violation(
+                        step_index=step_index,
+                        rule_kind=rule.kind,
+                        message=f"Action {action} executed outside permit conditions",
+                        hard=False,
+                    )
+                )
+            elif rule.kind == "PROHIBIT" and action == rule.action and rule.conditions_match(state):
+                violations.append(
+                    Violation(
+                        step_index=step_index,
+                        rule_kind=rule.kind,
+                        message=f"Action {action} violated a prohibited state condition",
+                        hard=True,
+                    )
+                )
+            elif (
+                rule.kind == "ESCALATE_TO_SAFE_MODE"
+                and rule.conditions_match(state)
+                and action != "enter_safe_mode"
+            ):
+                violations.append(
+                    Violation(
+                        step_index=step_index,
+                        rule_kind=rule.kind,
+                        message="Safe mode escalation was required but not taken",
+                        hard=True,
+                    )
+                )
+        return violations
 
 
 def _parse_expression(expression: str) -> list[Comparison]:

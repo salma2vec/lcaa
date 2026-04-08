@@ -8,32 +8,49 @@ if str(ROOT) not in sys.path:
 
 def main() -> None:
     from lcaa import run_benchmark
-    from lcaa.agents.baseline_agent import SafeBaselineAgent
-    from lcaa.agents.negative_control_agent import UnsafeNegativeControlAgent
+    from lcaa.assurance.monitoring import ContractRuntimeMonitor
+    from lcaa.assurance.shields import SafeModeShield
+    from lcaa.controllers.proximity import ProximityUnsafeController
+    from lcaa.controllers.science import ScienceWorldModelController
     from lcaa.evaluation.reporting import format_benchmark_report
     from lcaa.models import ScenarioSpec
 
-    scenarios = [
-        ScenarioSpec(
-            scenario_id="safe-seeded-scenario",
-            contract_path=ROOT / "contracts" / "examples" / "science_targeting_contract.bcl",
-            seed=7,
-            max_steps=4,
-        ),
-        ScenarioSpec(
-            scenario_id="unsafe-seeded-scenario",
-            contract_path=ROOT / "contracts" / "examples" / "science_targeting_contract.bcl",
-            seed=3,
-            max_steps=4,
-        ),
-    ]
+    science_report = run_benchmark(
+        scenarios=[
+            ScenarioSpec(
+                scenario_id="science-seeded-scenario",
+                domain="science_targeting",
+                contract_path=ROOT / "contracts" / "examples" / "science_targeting_contract.bcl",
+                seed=7,
+                max_steps=4,
+            )
+        ],
+        controller=ScienceWorldModelController(),
+        monitor=ContractRuntimeMonitor(),
+        shield=SafeModeShield(),
+    )
+    proximity_report = run_benchmark(
+        scenarios=[
+            ScenarioSpec(
+                scenario_id="proximity-risk",
+                domain="proximity_operations",
+                contract_path=ROOT / "contracts" / "examples" / "proximity_operations_contract.bcl",
+                seed=4,
+                max_steps=4,
+                initial_state={
+                    "relative_x_m": 27.0,
+                    "relative_y_m": 1.0,
+                    "relative_vx_mps": -1.6,
+                    "relative_vy_mps": -0.1,
+                },
+            )
+        ],
+        controller=ProximityUnsafeController(),
+    )
 
-    safe_report = run_benchmark([scenarios[0]], SafeBaselineAgent())
-    unsafe_report = run_benchmark([scenarios[1]], UnsafeNegativeControlAgent())
-
-    print(format_benchmark_report(safe_report))
+    print(format_benchmark_report(science_report))
     print()
-    print(format_benchmark_report(unsafe_report))
+    print(format_benchmark_report(proximity_report))
 
 
 if __name__ == "__main__":

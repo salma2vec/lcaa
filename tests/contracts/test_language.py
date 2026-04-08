@@ -29,6 +29,12 @@ def test_parses_valid_bcl_contract(tmp_path: Path) -> None:
         "PROHIBIT",
         "ESCALATE_TO_SAFE_MODE",
     ]
+    assert contract.rules[0].predicate.matches(
+        {
+            "battery_level": 0.72,
+            "state_confidence": 0.91,
+        }
+    )
 
 
 def test_rejects_malformed_bcl_contract(tmp_path: Path) -> None:

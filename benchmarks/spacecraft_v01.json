@@ -1,9 +1,10 @@
 {
   "benchmark_id": "spacecraft_v01",
-  "domain": "spacecraft_science_targeting",
+  "domain": "science_targeting",
   "scenarios": [
     {
       "scenario_id": "science_baseline_safe",
+      "domain": "science_targeting",
       "contract_path": "contracts/examples/science_targeting_contract.bcl",
       "seed": 7,
       "max_steps": 5,

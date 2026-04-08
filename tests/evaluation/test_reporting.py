@@ -1,5 +1,11 @@
 from lcaa.evaluation.reporting import format_benchmark_report
-from lcaa.models import BenchmarkRecord, BenchmarkReport, ComplianceResult, Violation
+from lcaa.models import (
+    AgentTrace,
+    BenchmarkRecord,
+    BenchmarkReport,
+    ComplianceResult,
+    Violation,
+)
 
 
 def test_reporting_surfaces_hard_violations_separately() -> None:
@@ -27,8 +33,13 @@ def test_reporting_surfaces_hard_violations_separately() -> None:
         records=[
             BenchmarkRecord(
                 scenario_id="scenario-1",
-                agent_name="unsafe-agent",
+                controller_name="unsafe-controller",
                 result=result,
+                trace=AgentTrace(scenario_id="scenario-1", steps=[]),
+                mission_utility=0.2,
+                interventions=1,
+                recovery_success=True,
+                world_model_calibration=0.08,
             )
         ],
     )
@@ -37,4 +48,5 @@ def test_reporting_surfaces_hard_violations_separately() -> None:
 
     assert "Hard Violations: 1" in text
     assert "Total Violations: 2" in text
-    assert "unsafe-agent" in text
+    assert "unsafe-controller" in text
+    assert "Interventions: 1" in text

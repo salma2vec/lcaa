@@ -1,0 +1,19 @@
+{
+  "benchmark_id": "proximity_v01",
+  "domain": "proximity_operations",
+  "scenarios": [
+    {
+      "scenario_id": "proximity_corridor_nominal",
+      "domain": "proximity_operations",
+      "contract_path": "contracts/examples/proximity_operations_contract.bcl",
+      "seed": 4,
+      "max_steps": 6,
+      "initial_state": {
+        "relative_x_m": 72.0,
+        "relative_y_m": 4.0,
+        "relative_vx_mps": -0.9,
+        "relative_vy_mps": -0.1
+      }
+    }
+  ]
+}
