@@ -19,3 +19,8 @@ The `contracts/` directory holds the behavioral specifications used by the bench
 Contracts in this repository are intended to be readable and easy to diff. They are not
 trying to be a complete specification language in v0.1. They provide just enough surface
 to express allowed actions, forbidden actions, required escalation, and temporal validity.
+
+## Evaluation semantics
+
+See [contract semantics](../docs/architecture/contract-semantics.md) for declared
+actions, hard/soft rules, missing evidence, input validation, and score scope.

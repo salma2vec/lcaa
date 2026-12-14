@@ -1,6 +1,6 @@
 # lcaa-bench
 
-**Behavioral certification benchmark for latency-constrained autonomous agents.**
+**Behavioral compliance benchmark for latency-constrained autonomous agents.**
 
 `lcaa-bench` is a Python-first benchmark and contract toolkit for evaluating whether
 autonomous agents operating on latency-constrained, physically consequential systems
@@ -129,6 +129,12 @@ This repository is intentionally framed alongside related work rather than as a 
 that the area is empty. See [docs/research/literature-map.md](docs/research/literature-map.md)
 and [docs/research/users-and-use-cases.md](docs/research/users-and-use-cases.md)
 for the current positioning and source trail.
+
+## Validation semantics
+
+Contracts reject malformed rules and invalid state evidence; traces require at least
+one step and explicit action coverage. See [the implemented semantics](docs/architecture/contract-semantics.md)
+for exact hard/soft behavior and the limits of discrete-trace evidence.
 
 ## License
 

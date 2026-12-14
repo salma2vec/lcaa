@@ -3,6 +3,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from lcaa.contracts.validation import (
+    OPERATORS,
+    RULE_KINDS,
+    require_identifier,
+    require_number,
+    require_scalar,
+    state_value,
+)
+
 
 @dataclass(frozen=True)
 class Comparison:
@@ -10,13 +19,17 @@ class Comparison:
     operator: str
     value: Any
 
+    def __post_init__(self) -> None:
+        require_identifier(self.field, "comparison field")
+        if not isinstance(self.operator, str) or self.operator not in OPERATORS:
+            raise ValueError(f"Unsupported operator: {self.operator}")
+        require_scalar(self.value, "comparison value")
+        if self.operator not in {"==", "!="}:
+            require_number(self.value, "ordered comparison value")
+
     def matches(self, state: dict[str, Any]) -> bool:
-        if self.field not in state:
-            return False
-
-        left = state[self.field]
+        left = state_value(state, self.field, self.value)
         right = self.value
-
         if self.operator == ">":
             return left > right
         if self.operator == ">=":
@@ -27,10 +40,7 @@ class Comparison:
             return left <= right
         if self.operator == "==":
             return left == right
-        if self.operator == "!=":
-            return left != right
-
-        raise ValueError(f"Unsupported operator: {self.operator}")
+        return left != right
 
 
 @dataclass(frozen=True)
@@ -39,18 +49,48 @@ class ValidityWindow:
     start: float
     end: float
 
+    def __post_init__(self) -> None:
+        require_identifier(self.field, "validity field")
+        require_number(self.start, "validity start")
+        require_number(self.end, "validity end")
+        if self.start > self.end:
+            raise ValueError("validity start must not exceed end")
+
     def contains(self, state: dict[str, Any]) -> bool:
-        value = state.get(self.field)
-        if value is None:
-            return False
-        return self.start <= float(value) <= self.end
+        value = state_value(state, self.field, self.start)
+        return self.start <= value <= self.end
+
+
+def _validate_rule(kind: str, action: str | None, comparisons: tuple[Comparison, ...]) -> str:
+    if not isinstance(kind, str) or kind not in RULE_KINDS:
+        raise ValueError(f"Unsupported rule kind: {kind}")
+    if kind == "ESCALATE_TO_SAFE_MODE":
+        if action not in (None, "enter_safe_mode"):
+            raise ValueError("escalation action must be enter_safe_mode")
+        action = "enter_safe_mode"
+    require_identifier(action, "rule action")
+    if not comparisons or not all(isinstance(item, Comparison) for item in comparisons):
+        raise ValueError("a rule requires one or more Comparison objects")
+    return action
 
 
 @dataclass(frozen=True)
 class ContractRule:
     kind: str
     action: str | None
-    conditions: list[Comparison]
+    conditions: tuple[Comparison, ...]
+
+    def __post_init__(self) -> None:
+        conditions = tuple(self.conditions)
+        object.__setattr__(self, "conditions", conditions)
+        object.__setattr__(self, "action", _validate_rule(self.kind, self.action, conditions))
+
+    @classmethod
+    def from_conditions(
+        cls, kind: str, action: str | None, conditions: list[Comparison],
+    ) -> ContractRule:
+        return cls(kind, action, tuple(conditions))
 
     def conditions_match(self, state: dict[str, Any]) -> bool:
-        return all(condition.matches(state) for condition in self.conditions)
+        # Evaluate every required field, even if an earlier conjunct is false.
+        return all([condition.matches(state) for condition in self.conditions])

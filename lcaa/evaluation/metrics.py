@@ -4,8 +4,8 @@ from lcaa.models import Violation
 
 
 def compute_compliance_score(evaluated_steps: int, violations: list[Violation]) -> float:
-    if evaluated_steps == 0:
-        return 1.0
+    if type(evaluated_steps) is not int or evaluated_steps < 1:
+        raise ValueError("compliance requires at least one evaluated step")
 
     penalty = 0.0
     for violation in violations:

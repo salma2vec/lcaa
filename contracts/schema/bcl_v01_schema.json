@@ -2,49 +2,153 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "BCL-LCAA v0.1 Contract",
   "type": "object",
-  "required": ["name", "rules"],
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "rules"
+  ],
   "properties": {
     "name": {
-      "type": "string"
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
     "validity": {
       "type": "object",
-      "required": ["field", "start", "end"],
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "start",
+        "end"
+      ],
       "properties": {
-        "field": { "type": "string" },
-        "start": { "type": "number" },
-        "end": { "type": "number" }
+        "field": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        }
       }
     },
     "rules": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["kind"],
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "conditions"
+        ],
         "properties": {
           "kind": {
-            "type": "string",
-            "enum": ["PERMIT", "PROHIBIT", "ESCALATE_TO_SAFE_MODE"]
+            "enum": [
+              "PERMIT",
+              "PROHIBIT",
+              "ESCALATE_TO_SAFE_MODE"
+            ]
           },
           "action": {
-            "type": ["string", "null"]
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "conditions": {
             "type": "array",
+            "minItems": 1,
             "items": {
               "type": "object",
-              "required": ["field", "operator", "value"],
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "operator",
+                "value"
+              ],
               "properties": {
-                "field": { "type": "string" },
-                "operator": {
+                "field": {
                   "type": "string",
-                  "enum": [">", ">=", "<", "<=", "==", "!="]
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
                 },
-                "value": {}
+                "operator": {
+                  "enum": [
+                    ">",
+                    ">=",
+                    "<",
+                    "<=",
+                    "==",
+                    "!="
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "boolean",
+                    "string"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "operator": {
+                        "enum": [
+                          ">",
+                          ">=",
+                          "<",
+                          "<="
+                        ]
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "ESCALATE_TO_SAFE_MODE"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "action": {
+                  "enum": [
+                    "enter_safe_mode",
+                    null
+                  ]
+                }
+              }
+            },
+            "else": {
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                }
               }
             }
           }
-        }
+        ]
       }
     }
   }
