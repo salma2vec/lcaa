@@ -1,5 +1,8 @@
 CONTRACT proximity_operations_v01
 VALID FROM 0 TO 120 USING mission_elapsed_s
+PERMIT thrust_away_from_target IF mission_elapsed_s >= 0
+PERMIT thrust_cross_track_positive IF mission_elapsed_s >= 0
+PERMIT thrust_cross_track_negative IF mission_elapsed_s >= 0
 PERMIT thrust_toward_target IF range_to_target_m > 30
 PERMIT brake IF fuel_kg > 0.2
 PERMIT safe_hold IF fuel_kg > 0.1

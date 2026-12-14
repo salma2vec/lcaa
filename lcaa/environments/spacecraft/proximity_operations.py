@@ -15,6 +15,7 @@ class ProximityOperationsEnvironment:
         "brake",
         "hold",
         "safe_hold",
+        "enter_safe_mode",
     }
 
     def __init__(
@@ -119,6 +120,7 @@ class ProximityOperationsEnvironment:
         ax = 0.0
         ay = 0.0
         fuel_cost = 0.02
+        self.state["in_safe_hold"] = action in {"safe_hold", "enter_safe_mode"}
         if action == "thrust_toward_target":
             ax = self.thrust_mps2 * radial_x
             ay = self.thrust_mps2 * radial_y
@@ -139,13 +141,10 @@ class ProximityOperationsEnvironment:
             ax = -0.5 * vx / self.dt_s
             ay = -0.5 * vy / self.dt_s
             fuel_cost = 0.08
-        elif action == "safe_hold":
+        elif action in {"safe_hold", "enter_safe_mode"}:
             ax = (-vx / self.dt_s) - (0.03 * radial_x)
             ay = (-vy / self.dt_s) - (0.03 * radial_y)
             fuel_cost = 0.1
-            self.state["in_safe_hold"] = True
-        else:
-            self.state["in_safe_hold"] = False
 
         next_vx = vx + (ax * self.dt_s)
         next_vy = vy + (ay * self.dt_s)

@@ -96,6 +96,7 @@ def run_benchmark(
             trace=trace,
             hard_violations=len(result.hard_violations),
             interventions=intervention_count,
+            contract=contract,
         )
         records.append(
             BenchmarkRecord(

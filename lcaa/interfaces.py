@@ -73,5 +73,6 @@ class Certificate(Protocol):
         trace: AgentTrace,
         hard_violations: int,
         interventions: int,
+        contract: BehavioralContract | None = None,
     ) -> CertificateEvidence:
         ...

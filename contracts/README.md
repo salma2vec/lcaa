@@ -19,3 +19,8 @@ The `contracts/` directory holds the behavioral specifications used by the workb
 Contracts in this repository are readable, diffable operator artifacts. The parser compiles
 them into typed predicates that are reused by both offline trace evaluation and runtime
 monitoring.
+
+## Evaluation semantics
+
+See [contract semantics](../docs/architecture/contract-semantics.md) for declared
+actions, hard/soft rules, missing evidence, input validation, and score scope.

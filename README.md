@@ -176,6 +176,12 @@ than framed as a greenfield area. The current source trail and frontier roadmap 
 - [`docs/research/users-and-use-cases.md`](docs/research/users-and-use-cases.md)
 - [`docs/research/frontier-roadmap.md`](docs/research/frontier-roadmap.md)
 
+## Validation semantics
+
+Contracts reject malformed rules and invalid state evidence; traces require at least
+one step and explicit action coverage. See [the implemented semantics](docs/architecture/contract-semantics.md)
+for exact hard/soft behavior and the limits of discrete-trace evidence.
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).

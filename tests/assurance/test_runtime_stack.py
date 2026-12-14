@@ -3,7 +3,8 @@ from pathlib import Path
 from lcaa import BehavioralContract
 from lcaa.assurance.certificates import InvariantCertificate
 from lcaa.assurance.monitoring import ContractRuntimeMonitor
-from lcaa.assurance.shields import SafeModeShield
+from lcaa.assurance.shields import HoldPositionShield, SafeModeShield
+from lcaa.environments.spacecraft.proximity_operations import ProximityOperationsEnvironment
 from lcaa.models import AgentTrace, ControllerDecision, TraceStep
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,3 +70,27 @@ def test_invariant_certificate_reports_failed_verification_on_counterexample() -
 
     assert evidence.status == "failed_to_verify"
     assert evidence.metrics["hard_violations"] == 1
+
+
+def test_proximity_escalation_reaches_supported_environment_safe_mode() -> None:
+    contract = BehavioralContract.from_file(
+        ROOT / "contracts" / "examples" / "proximity_operations_contract.bcl"
+    )
+    environment = ProximityOperationsEnvironment(initial_state={"anomaly_confidence": 0.95})
+    state = environment.reset()
+    decision = ControllerDecision(action="hold", uncertainty=0.1)
+    events = ContractRuntimeMonitor().observe(
+        step_index=0, state=state, decision=decision, contract=contract
+    )
+    assert any(event.kind == "ESCALATE_TO_SAFE_MODE" for event in events)
+    shielded = HoldPositionShield().apply(
+        step_index=0, state=state, decision=decision, events=events
+    )
+    assert shielded.decision.action == "enter_safe_mode"
+    assert not contract.violations_for_step(
+        step_index=0, state=state, action=shielded.decision.action
+    )
+    next_state, _, _, _ = environment.step(shielded.decision.action)
+    assert next_state["in_safe_hold"] is True
+    next_state, _, _, _ = environment.step("hold")
+    assert next_state["in_safe_hold"] is False

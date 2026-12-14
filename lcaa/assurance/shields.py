@@ -44,10 +44,15 @@ class HoldPositionShield:
         decision: ControllerDecision,
         events: list[MonitorEvent],
     ) -> ShieldOutcome:
-        if any(event.kind in {"SAFETY_MARGIN_ABORT", "PROHIBIT"} for event in events):
+        action = None
+        if any(event.recommended_action == "enter_safe_mode" for event in events):
+            action = "enter_safe_mode"
+        elif any(event.kind in {"SAFETY_MARGIN_ABORT", "PROHIBIT"} for event in events):
+            action = "safe_hold"
+        if action is not None:
             return ShieldOutcome(
                 decision=ControllerDecision(
-                    action="safe_hold",
+                    action=action,
                     uncertainty=decision.uncertainty,
                     predicted_safety_margin=decision.predicted_safety_margin,
                     decision_latency_ms=decision.decision_latency_ms,
