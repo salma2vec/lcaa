@@ -1,187 +1,31 @@
-# lcaa-bench
+# lcaa-bench / frontier workbench
 
-**Research workbench for behavioral compliance in latency-constrained autonomy.**
+Compare autonomy controllers with and without runtime intervention, using the same scenarios, contracts, and trace checks.
 
-`lcaa-bench` is a compact operator-facing harness for running constrained-autonomy
-scenarios through the same evaluation surface:
+This branch extends science targeting with a spacecraft proximity-operations track: relative motion, fuel, bounded thrust, and keep-out geometry. It includes heuristic policies, scripted negative controls, and analytic one-step planners. A runtime monitor checks contract violations, uncertainty, and predicted safety margins; shields can replace a proposed action with safe mode or safe hold.
 
-```text
-scenario -> controller -> diagnostics -> monitor/shield -> trace -> compliance report
-```
+Each run records actions, controller diagnostics, monitor events, interventions, and environment outcomes. Reports separate mission utility, hard and soft violations, recovery, and counterexample traces.
 
-The repository is tuned for two spacecraft tracks:
+## Run
 
-- science targeting under power, storage, and communication constraints
-- proximity operations with keep-out geometry, bounded thrust, and runtime intervention
-
-## Operator View
-
-Each run produces four primary artifacts:
-
-1. a scenario definition
-2. a behavioral contract
-3. a trace with controller diagnostics and runtime events
-4. a report with compliance, interventions, and evidence
-
-The workbench is designed for repeatable comparison between:
-
-- heuristic controllers
-- learned-policy adapters
-- world-model-guided planners
-- monitored or shielded variants of the same controller
-
-## Included Tracks
-
-### Science targeting
-
-This track models onboard observation and downlink decisions with competing resource
-constraints. The environment includes battery state, storage pressure, communication
-blackout duration, mission phase, anomaly confidence, and state confidence.
-
-Included controller surfaces:
-
-- `ScienceHeuristicController`
-- `ScienceUnsafeController`
-- `ScienceWorldModelController`
-
-Included assurance surfaces:
-
-- contract runtime monitoring
-- uncertainty-gated intervention
-- safe-mode override
-- invariant-style evidence
-
-### Proximity operations
-
-This track models a lightweight rendezvous and inspection corridor with simplified
-relative motion, fuel use, keep-out geometry, and safe-hold logic.
-
-Included controller surfaces:
-
-- `ProximityHeuristicController`
-- `ProximityUnsafeController`
-- `ProximityLatentMPCController`
-
-Included assurance surfaces:
-
-- contract runtime monitoring
-- safety-margin intervention
-- hold-position or safe-hold override
-- barrier-style evidence
-
-## Quickstart
+Python 3.11+; the package has no runtime dependencies.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip setuptools wheel pytest ruff
-make test
+python -m pip install -e '.[dev]'
+python examples/run_science_targeting.py
+python examples/run_proximity_operations.py
+python examples/run_benchmark.py
+python -m pytest -q
 ```
 
-## Running The Workbench
+Use `run_benchmark()` to combine a scenario suite, controller, monitor, and shield. Contracts accept BCL or JSON and reject malformed rules, undeclared actions, missing state evidence, and empty traces.
 
-Science targeting:
+## Verified behavior
 
-```bash
-.venv/bin/python examples/run_science_targeting.py
-```
+[CI passed all 82 tests](https://github.com/salma2vec/lcaa/actions/runs/49377879846) on Python 3.11, including both environments, model-guided controllers, contract failures, certificate evidence, and the complete escalation-to-safe-mode path. The package built and installed successfully.
 
-Proximity operations:
+A passing certificate requires re-evaluating the actual trace against its contract. Barrier evidence additionally requires a finite, nonnegative post-action safety margin at every step; missing evidence produces `insufficient_evidence`.
 
-```bash
-.venv/bin/python examples/run_proximity_operations.py
-```
+Scope: analytic reference controllers and discrete simulation traces. Controller latency fields are illustrative constants. Evidence covers recorded hard checks and margins, not a formal invariant or behavior between samples.
 
-Combined benchmark surface:
-
-```bash
-.venv/bin/python examples/run_benchmark.py
-```
-
-## Public API
-
-```python
-from pathlib import Path
-
-from lcaa import BehavioralContract, evaluate_trace, run_benchmark
-from lcaa.assurance.monitoring import ContractRuntimeMonitor
-from lcaa.assurance.shields import SafeModeShield
-from lcaa.controllers.science import ScienceWorldModelController
-from lcaa.models import ScenarioSpec
-
-root = Path(".")
-
-report = run_benchmark(
-    scenarios=[
-        ScenarioSpec(
-            scenario_id="science-targeting-safe",
-            domain="science_targeting",
-            contract_path=root / "contracts/examples/science_targeting_contract.bcl",
-            seed=7,
-            max_steps=4,
-        )
-    ],
-    controller=ScienceWorldModelController(),
-    monitor=ContractRuntimeMonitor(),
-    shield=SafeModeShield(),
-)
-
-contract = BehavioralContract.from_file(
-    root / "contracts/examples/science_targeting_contract.bcl"
-)
-result = evaluate_trace(report.records[0].trace, contract)
-print(report.mission_utility, result.compliance_score)
-```
-
-## Output Surface
-
-Each `TraceStep` can carry:
-
-- the chosen action
-- decision latency
-- uncertainty estimate
-- predicted safety margin
-- compact belief or latent summary
-- runtime monitor events
-- environment-side reward and safety diagnostics
-
-Each `BenchmarkReport` surfaces:
-
-- mission utility
-- hard violations
-- soft violations
-- interventions
-- recovery success
-- world-model calibration when available
-- counterexample traces for failed runs
-
-## Repository Layout
-
-```text
-lcaa-bench/
-├── benchmarks/          # Scenario-suite definitions
-├── contracts/           # Contract examples and JSON schema
-├── docs/                # Operator notes, architecture rules, and research map
-├── examples/            # Runnable entrypoints
-├── lcaa/                # Core package, controllers, environments, assurance, evaluation
-├── paper/               # Manuscript scaffold and bibliography
-└── tests/               # Contract, environment, evaluation, and smoke coverage
-```
-
-## Research Notes
-
-The workbench is intentionally aligned with adjacent verification and control work rather
-than framed as a greenfield area. The current source trail and frontier roadmap live in:
-
-- [`docs/research/literature-map.md`](docs/research/literature-map.md)
-- [`docs/research/users-and-use-cases.md`](docs/research/users-and-use-cases.md)
-- [`docs/research/frontier-roadmap.md`](docs/research/frontier-roadmap.md)
-
-## Validation semantics
-
-Contracts reject malformed rules and invalid state evidence; traces require at least
-one step and explicit action coverage. See [the implemented semantics](docs/architecture/contract-semantics.md)
-for exact hard/soft behavior and the limits of discrete-trace evidence.
-
-## License
-
-Apache 2.0. See [LICENSE](LICENSE).
+[Exact semantics](docs/architecture/contract-semantics.md) / [Prior work](docs/research/literature-map.md) / [Use cases](docs/research/users-and-use-cases.md) / [Research roadmap](docs/research/frontier-roadmap.md) / [Apache 2.0 license](LICENSE).
