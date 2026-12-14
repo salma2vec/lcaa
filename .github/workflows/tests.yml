@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.11', '3.12']
     steps:
@@ -17,7 +18,7 @@ jobs:
       - run: python examples/run_continuous_benchmark.py --replay benchmarks/continuous_v1.json
       - name: Install and exercise the wheel outside the checkout
         run: |
-          python -m pip wheel --no-deps --no-build-isolation . --wheel-dir dist
+          python -m pip wheel --no-deps . --wheel-dir dist
           python -m venv /tmp/lcaa-wheel
           /tmp/lcaa-wheel/bin/pip install --no-deps dist/*.whl
           cd /tmp
