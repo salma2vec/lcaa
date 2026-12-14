@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "initial": {"position": ["3/4", "3/4"], "velocity": ["-4", "-4"]},
+  "safe": {"position": ["0", "10"], "velocity": ["-20", "20"]},
+  "disturbance": ["0", "0"],
+  "actuator": ["-12", "12"],
+  "control": "8",
+  "horizon": "1"
+}
